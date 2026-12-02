@@ -2,7 +2,7 @@ import code
 from unicodedata import category
 
 from markupsafe import Markup
-from flask import Flask, render_template, request, redirect, flash, url_for, session, g, has_request_context
+from flask import Flask, render_template, request, redirect, flash, url_for, session, g, has_request_context, send_from_directory
 from flask_mail import Mail, Message
 from datetime import datetime, timedelta
 import os
@@ -1626,6 +1626,31 @@ def tiles_uploaded_product_detail(code):
                            brand_name=brand_name, finishes=finishes, related_cards=related_cards,
                            related_label=related_label, related_url=related_url, related_total=len(related),
                            series_slug=series_slug)
+
+# ---------------------------------------------------------------------------
+# Site icons: browsers and Google look for these at the site root
+# ---------------------------------------------------------------------------
+def _root_icon(filename, mimetype):
+    # Cache for a week so the icon stays crisp without re-downloading on every page.
+    return send_from_directory(app.static_folder, filename, mimetype=mimetype,
+                               max_age=60 * 60 * 24 * 7)
+
+
+@app.route('/favicon.ico')
+def favicon_ico():
+    return _root_icon('favicon.ico', 'image/x-icon')
+
+
+@app.route('/apple-touch-icon.png')
+@app.route('/apple-touch-icon-precomposed.png')
+def apple_touch_icon():
+    return _root_icon('icons/apple-touch-icon.png', 'image/png')
+
+
+@app.route('/site.webmanifest')
+def site_webmanifest():
+    return _root_icon('site.webmanifest', 'application/manifest+json')
+
 
 # ---------------------------------------------------------------------------
 # Search engines: robots.txt and an always up-to-date sitemap.xml
