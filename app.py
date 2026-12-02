@@ -1628,8 +1628,9 @@ def tiles_uploaded_product_detail(code):
                            series_slug=series_slug)
 
 # ---------------------------------------------------------------------------
-# Search engines: one address for the site, robots.txt and an always up-to-date sitemap.xml
+# Search engines: robots.txt and an always up-to-date sitemap.xml
 # ---------------------------------------------------------------------------
+# One address for the site: www.uniglobelifestyles.com redirects to uniglobelifestyles.com
 @app.before_request
 def redirect_www_to_main_domain():
     """www.uniglobelifestyles.com serves the same pages; send visitors and Google to the one main address."""
