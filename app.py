@@ -2,7 +2,7 @@ import code
 from unicodedata import category
 
 from markupsafe import Markup
-from flask import Flask, render_template, request, redirect, flash, url_for, session, g, has_request_context, send_from_directory
+from flask import Flask, render_template, request, redirect, flash, url_for, session, g, has_request_context
 from flask_mail import Mail, Message
 from datetime import datetime, timedelta
 import os
@@ -1630,6 +1630,9 @@ def tiles_uploaded_product_detail(code):
 # ---------------------------------------------------------------------------
 # Site icons: browsers and Google look for these at the site root
 # ---------------------------------------------------------------------------
+from flask import send_from_directory
+
+
 def _root_icon(filename, mimetype):
     # Cache for a week so the icon stays crisp without re-downloading on every page.
     return send_from_directory(app.static_folder, filename, mimetype=mimetype,
