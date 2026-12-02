@@ -43,12 +43,12 @@
         </div>
         {% endif %}
         <div class="tp-stage tp-stage--{{ views[0].kind }}" id="tpStage">
-          <span class="tp-stage-bg" id="tpStageBg" aria-hidden="true"></span>
+          <span class="pv-backdrop" id="tpStageBg" aria-hidden="true"></span>
           <img id="tpMain" title="Click to view full screen" src="{{ views[0].src }}" alt="{{ product.name }}{{ ' in a room setting' if views[0].kind == 'room' else ' tile' }}" fetchpriority="high">
           <button class="tp-nav tp-prev" type="button" aria-label="Previous photo">‹</button>
           <button class="tp-nav tp-next" type="button" aria-label="Next photo">›</button>
           <span class="tp-counter" aria-live="polite"></span>
-          <button class="tp-expand" id="tpExpand" type="button" aria-label="View photos full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full screen</span></button>
+          <button class="pv-expand" id="tpExpand" type="button" aria-label="View photos full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full screen</span></button>
         </div>
         <div class="tp-thumbs" id="tpThumbs" role="group" aria-label="More views of {{ product.name }}"></div>
       </section>
@@ -106,20 +106,8 @@
     {% endif %}
   </div>
 </section>
-<div class="tp-lb" id="tpLightbox" role="dialog" aria-modal="true" aria-label="{{ product.name }} photos, full screen" hidden>
-  <div class="tp-lb-top">
-    <p class="tp-lb-title"><span>{{ product.series_name or product.group }}</span>{{ product.name }}</p>
-    <span class="tp-lb-count" aria-live="polite"></span>
-    <button type="button" class="tp-lb-btn tp-lb-fs" aria-label="Use the whole screen" title="Use the whole screen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button type="button" class="tp-lb-btn tp-lb-close" aria-label="Close full screen view" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-  <div class="tp-lb-stage">
-    <img class="tp-lb-img" alt="">
-    <button type="button" class="tp-lb-nav tp-lb-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <button type="button" class="tp-lb-nav tp-lb-next" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-  </div>
-  <div class="tp-lb-thumbs" role="group" aria-label="Choose a photo"></div>
-</div>
+{% set viewer_title = product.name %}{% set viewer_kicker = product.series_name or product.group %}
+{% include '_photo_viewer.html' %}
 {% include '_recently_viewed.html' %}
 {% include '_tile_cards_assets.html' %}
 <style>
@@ -134,44 +122,12 @@
   .tp-stage { position:relative; display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); place-items:center; aspect-ratio:4 / 3; overflow:hidden; background:#eeefeb; }
   .tp-stage img { position:relative; display:block; width:100%; height:100%; object-fit:contain; cursor:zoom-in; transition:opacity .18s ease; }
   /* Room photos come in every shape (often portrait), so show the whole photo over a soft blurred copy of itself. */
-  .tp-stage-bg { position:absolute; inset:-30px; background:#e9e6e1 center / cover no-repeat; filter:blur(26px) saturate(1.05); opacity:.75; transform:scale(1.05); transition:background-image .2s ease; }
-  .tp-stage--face .tp-stage-bg { display:none; }
+  .tp-stage--face .pv-backdrop { display:none; }
   .tp-stage--face { padding:5%; background:radial-gradient(ellipse at center,#fff 0,#f5f6f2 64%,#e5e7e2 100%); }
   .tp-stage--face img { object-fit:contain; filter:drop-shadow(0 14px 18px rgba(31,37,33,.26)); }
   .tp-stage img.is-fading { opacity:0; }
   .tp-nav { position:absolute; top:50%; width:44px; height:44px; margin-top:-22px; border:0; border-radius:50%; color:#2f3532; background:rgba(255,255,255,.92); box-shadow:0 3px 12px rgba(0,0,0,.14); font-size:1.5rem; line-height:1; cursor:pointer; opacity:0; transition:opacity .2s ease; }
   .tp-stage:hover .tp-nav,.tp-nav:focus-visible { opacity:1; }
-  .tp-expand { position:absolute; top:12px; right:12px; display:inline-flex; align-items:center; gap:7px; min-height:36px; padding:0 12px; border:0; color:#2f3532; background:rgba(255,255,255,.92); box-shadow:0 3px 12px rgba(0,0,0,.14); font:inherit; font-size:.76rem; letter-spacing:.03em; cursor:pointer; transition:background .15s ease; }
-  .tp-expand:hover { background:#fff; }
-  .tp-expand svg,.tp-lb svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-
-  /* Full screen viewer, made for showing designs to clients on a TV or big monitor */
-  body.tp-lb-open { overflow:hidden; }
-  .tp-lb { position:fixed; inset:0; z-index:2000; display:grid; grid-template-rows:auto minmax(0,1fr) auto; color:#f3f1ec; background:#101211; animation:tpLbIn .22s ease; }
-  .tp-lb[hidden] { display:none; }
-  @keyframes tpLbIn { from { opacity:0; } to { opacity:1; } }
-  .tp-lb-top { display:flex; align-items:center; gap:14px; padding:14px clamp(14px,2.4vw,32px); }
-  .tp-lb-title { flex:1; min-width:0; margin:0; overflow:hidden; font-size:clamp(1rem,1.5vw,1.35rem); letter-spacing:-.01em; white-space:nowrap; text-overflow:ellipsis; }
-  .tp-lb-title span { margin-right:12px; color:#a7aca8; font-size:.68em; letter-spacing:.14em; text-transform:uppercase; }
-  .tp-lb-count { color:#a7aca8; font-size:.85rem; letter-spacing:.06em; font-variant-numeric:tabular-nums; }
-  .tp-lb-btn { display:grid; place-items:center; width:44px; height:44px; border:1px solid rgba(255,255,255,.18); border-radius:50%; color:#f3f1ec; background:rgba(255,255,255,.06); cursor:pointer; transition:background .15s ease; }
-  .tp-lb-btn:hover,.tp-lb-btn:focus-visible { background:rgba(255,255,255,.18); }
-  .tp-lb-btn svg { width:20px; height:20px; }
-  .tp-lb-stage { position:relative; min-height:0; touch-action:pan-y pinch-zoom; }
-  .tp-lb-img { position:absolute; top:0; bottom:0; left:clamp(8px,6vw,96px); right:clamp(8px,6vw,96px); width:calc(100% - 2 * clamp(8px,6vw,96px)); height:100%; object-fit:contain; filter:drop-shadow(0 20px 50px rgba(0,0,0,.45)); cursor:default; transition:opacity .2s ease; user-select:none; -webkit-user-drag:none; }
-  .tp-lb-img.is-fading { opacity:0; }
-  .tp-lb-nav { position:absolute; top:50%; display:grid; place-items:center; width:56px; height:56px; margin-top:-28px; border:0; border-radius:50%; color:#f3f1ec; background:rgba(255,255,255,.1); cursor:pointer; transition:background .15s ease; }
-  .tp-lb-nav:hover,.tp-lb-nav:focus-visible { background:rgba(255,255,255,.24); }
-  .tp-lb-nav svg { width:26px; height:26px; }
-  .tp-lb-prev { left:clamp(8px,1.6vw,24px); } .tp-lb-next { right:clamp(8px,1.6vw,24px); }
-  .tp-lb-thumbs { display:flex; justify-content:center; gap:8px; padding:14px 16px 18px; overflow-x:auto; scrollbar-width:none; }
-  .tp-lb-thumbs button { flex:0 0 auto; width:72px; height:54px; padding:0; overflow:hidden; border:1px solid transparent; background:#222624; opacity:.55; cursor:pointer; transition:opacity .15s ease,border-color .15s ease; }
-  .tp-lb-thumbs button:hover { opacity:.85; }
-  .tp-lb-thumbs button.is-on { border-color:#f3f1ec; opacity:1; }
-  .tp-lb-thumbs img { display:block; width:100%; height:100%; object-fit:contain; }
-  .tp-lb-thumbs button.is-face img { object-fit:contain; padding:3px; background:#f4f4f1; }
-  .tp-lb:fullscreen { background:#0b0c0c; }
-  @media(min-width:1800px) { .tp-lb-thumbs button { width:96px; height:72px; } .tp-lb-nav { width:68px; height:68px; margin-top:-34px; } }
   .tp-prev { left:14px; } .tp-next { right:14px; }
   .tp-counter { position:absolute; right:12px; bottom:10px; padding:3px 8px; color:#fff; background:rgba(30,34,32,.55); font-size:.72rem; letter-spacing:.04em; }
   .tp-counter:empty { display:none; }
@@ -223,11 +179,6 @@
     .tp-page > .container { padding-left:16px; padding-right:16px; }
     .tp-stage { margin:0 -16px; }
     .tp-nav { opacity:1; width:38px; height:38px; margin-top:-19px; }
-    .tp-expand span { display:none; } .tp-expand { width:38px; padding:0; justify-content:center; }
-    .tp-lb-top { padding:10px 12px; gap:10px; } .tp-lb-fs { display:none; }
-    .tp-lb-img { left:0; right:0; width:100%; filter:none; }
-    .tp-lb-nav { width:42px; height:42px; margin-top:-21px; background:rgba(0,0,0,.35); }
-    .tp-lb-thumbs { justify-content:flex-start; } .tp-lb-thumbs button { width:60px; height:45px; }
     .tp-thumb { flex-basis:72px; }
     .tp-info h1 { font-size:clamp(1.9rem,8.5vw,2.6rem); }
     .tp-actions > a { flex:1 1 calc(50% - 5px); padding:0 10px; }
@@ -261,7 +212,7 @@
     thumbs.querySelectorAll('.tp-thumb').forEach(function (t, k) { t.classList.toggle('is-on', k === photo); t.setAttribute('aria-pressed', k === photo ? 'true' : 'false'); if (k === photo && t.scrollIntoView) { thumbs.scrollTo({ left: t.offsetLeft - thumbs.offsetLeft - 20, behavior: 'smooth' }); } });
     counter.textContent = views.length > 1 ? (photo + 1) + ' / ' + views.length : '';
     document.querySelectorAll('[data-view-kind]').forEach(function (b) { var on = b.dataset.viewKind === view.kind; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-    if (lbOpen) lbShow();
+    viewer.sync();
   }
   views.forEach(function (view, k) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'tp-thumb tp-thumb--' + view.kind;
@@ -278,89 +229,17 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.target.closest('input,textarea,select')) return;
-    if (lbOpen) {
-      if (e.key === 'Escape') { e.preventDefault(); closeLightbox(); return; }
-      if (e.key === 'f' || e.key === 'F') { toggleScreen(); return; }
-    }
     if (e.key === 'ArrowLeft') show(photo - 1); if (e.key === 'ArrowRight') show(photo + 1);
   });
-  function swipe(el) {
-    var sx = null, sy = null;
-    el.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-    el.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) show(photo + (dx < 0 ? 1 : -1)); else if (el !== stage && dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.5) closeLightbox(); sx = null; });
-  }
-  swipe(stage);
+  var sx = null;
+  stage.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
+  stage.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) show(photo + (dx < 0 ? 1 : -1)); sx = null; });
 
   // Full screen viewer: opens from the photo or the "Full screen" button.
-  var lb = document.getElementById('tpLightbox'), lbImg = lb.querySelector('.tp-lb-img'), lbCount = lb.querySelector('.tp-lb-count');
-  var lbThumbs = lb.querySelector('.tp-lb-thumbs'), lbOpen = false, lbReturn = null;
-  var canFullscreen = !!(lb.requestFullscreen || lb.webkitRequestFullscreen);
-  views.forEach(function (view, k) {
-    var b = document.createElement('button'); b.type = 'button'; b.className = view.kind === 'face' ? 'is-face' : '';
-    b.setAttribute('aria-label', 'Photo ' + (k + 1)); b.innerHTML = '<img loading="lazy" decoding="async" alt="">'; b.firstChild.src = view.thumb;
-    b.addEventListener('click', function () { show(k); }); lbThumbs.appendChild(b);
-  });
-  lbThumbs.hidden = views.length < 2;
-  lb.querySelectorAll('.tp-lb-nav').forEach(function (b) { b.hidden = views.length < 2; });
-  lb.querySelector('.tp-lb-fs').hidden = !canFullscreen;
-  function lbShow() {
-    var view = views[photo];
-    lbCount.textContent = views.length > 1 ? (photo + 1) + ' / ' + views.length : '';
-    lbThumbs.querySelectorAll('button').forEach(function (t, k) { t.classList.toggle('is-on', k === photo); t.setAttribute('aria-pressed', k === photo ? 'true' : 'false'); if (k === photo) t.scrollIntoView({ block: 'nearest', inline: 'center' }); });
-    if (lbImg.getAttribute('src') === view.src) return;
-    lbImg.classList.add('is-fading');
-    var next = new Image();
-    next.onload = next.onerror = function () {
-      if (views[photo] !== view) return;
-      lbImg.src = view.src; lbImg.alt = productName + (view.kind === 'room' ? ' in a room setting' : ' tile');
-      lbImg.classList.toggle('is-face', view.kind === 'face'); lbImg.classList.remove('is-fading');
-    };
-    next.src = view.src;
-    [photo + 1, photo - 1].forEach(function (k) { var v = views[(k + views.length) % views.length]; if (v) (new Image()).src = v.src; });
-  }
-  function isScreenFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
-  var leavingScreen = false;
-  function toggleScreen() {
-    if (!canFullscreen) return;
-    if (isScreenFull()) { leavingScreen = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
-    else { var go = lb.requestFullscreen || lb.webkitRequestFullscreen; try { var r = go.call(lb); if (r && r.catch) r.catch(function () {}); } catch (err) {} }
-  }
-  function openLightbox() {
-    if (lbOpen) return;
-    lbOpen = true; lbReturn = document.activeElement; lb.hidden = false; document.body.classList.add('tp-lb-open');
-    lbShow(); lb.querySelector('.tp-lb-close').focus();
-    // On big screens go straight to true full screen so the photo uses the whole TV or monitor.
-    if (window.matchMedia('(min-width: 768px)').matches) toggleScreen();
-  }
-  function closeLightbox() {
-    if (!lbOpen) return;
-    lbOpen = false; if (isScreenFull()) { leavingScreen = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
-    lb.hidden = true; document.body.classList.remove('tp-lb-open');
-    if (lbReturn && lbReturn.focus) lbReturn.focus();
-  }
-  // Esc in browser full screen only leaves full screen, so treat that as closing the viewer too.
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (name) {
-    document.addEventListener(name, function () {
-      var full = isScreenFull(), fs = lb.querySelector('.tp-lb-fs');
-      fs.setAttribute('aria-label', full ? 'Leave whole screen' : 'Use the whole screen');
-      if (!full && lbOpen && !leavingScreen) closeLightbox();
-      leavingScreen = false;
-    });
-  });
-  main.addEventListener('click', openLightbox);
-  document.getElementById('tpExpand').addEventListener('click', openLightbox);
-  lb.querySelector('.tp-lb-close').addEventListener('click', closeLightbox);
-  lb.querySelector('.tp-lb-fs').addEventListener('click', toggleScreen);
-  lb.querySelector('.tp-lb-prev').addEventListener('click', function () { show(photo - 1); });
-  lb.querySelector('.tp-lb-next').addEventListener('click', function () { show(photo + 1); });
-  lb.querySelector('.tp-lb-stage').addEventListener('click', function (e) { if (e.target === e.currentTarget) closeLightbox(); });
-  lb.addEventListener('keydown', function (e) {
-    if (e.key !== 'Tab') return;
-    var items = Array.prototype.filter.call(lb.querySelectorAll('button'), function (b) { return !b.hidden && b.offsetParent !== null; });
-    if (!items.length) return; var first = items[0], last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-  });
-  swipe(lb.querySelector('.tp-lb-stage'));
+  views.forEach(function (view) { view.light = view.kind === 'face'; view.alt = productName + (view.kind === 'room' ? ' in a room setting' : ' tile'); });
+  var viewer = ugPhotoViewer({ views: views, getIndex: function () { return photo; }, go: show, label: productName });
+  main.addEventListener('click', viewer.open);
+  document.getElementById('tpExpand').addEventListener('click', viewer.open);
   show(0);
 
   // Size choice, box details, calculator and enquiry links
