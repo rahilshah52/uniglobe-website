@@ -1,0 +1,254 @@
+{#- Full screen photo viewer shared by product pages (tiles and furniture).
+    Set viewer_title (and optionally viewer_kicker) before including, then in the page script call
+      var viewer = ugPhotoViewer({ views: views, getIndex: function () { return photo; }, go: show, label: name });
+    and call viewer.sync() from the page's own show(). viewer.open() opens it. -#}
+<div class="pv" id="ugPhotoViewer" role="dialog" aria-modal="true" aria-label="{{ viewer_title }} photos, full screen" hidden>
+  <div class="pv-top">
+    <p class="pv-title">{% if viewer_kicker %}<span>{{ viewer_kicker|striptags }}</span>{% endif %}{{ viewer_title }}</p>
+    <span class="pv-count" aria-live="polite"></span>
+    <div class="pv-zoom" role="group" aria-label="Zoom">
+      <button type="button" class="pv-btn pv-zoom-out" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+      <button type="button" class="pv-zoom-level" aria-label="Reset zoom" title="Reset zoom (0)">100%</button>
+      <button type="button" class="pv-btn pv-zoom-in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
+    </div>
+    <button type="button" class="pv-btn pv-fs" aria-label="Use the whole screen" title="Use the whole screen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button type="button" class="pv-btn pv-close" aria-label="Close full screen view" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="pv-stage">
+    <img class="pv-img" alt="">
+    <button type="button" class="pv-nav pv-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="pv-nav pv-next" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="pv-thumbs" role="group" aria-label="Choose a photo"></div>
+</div>
+<style>
+  /* "Full screen" button that sits on a product photo */
+  .pv-expand { position:absolute; top:12px; right:12px; z-index:2; display:inline-flex; align-items:center; gap:7px; min-height:36px; padding:0 12px; border:0; color:#2f3230; background:rgba(255,255,255,.92); box-shadow:0 3px 12px rgba(0,0,0,.14); font:inherit; font-size:.76rem; letter-spacing:.03em; cursor:pointer; transition:background .15s ease; }
+  .pv-expand:hover { background:#fff; }
+  .pv-expand svg,.pv svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  /* Soft blurred copy of a photo behind it, so a photo of any shape fills its frame without being cropped */
+  .pv-backdrop { position:absolute; inset:-30px; background:#e9e6e1 center / cover no-repeat; filter:blur(26px) saturate(1.05); opacity:.75; transform:scale(1.05); pointer-events:none; }
+
+  /* The viewer, made for showing designs to clients on a TV or big monitor */
+  body.pv-open { overflow:hidden; }
+  .pv { position:fixed; inset:0; z-index:2000; display:grid; grid-template-rows:auto minmax(0,1fr) auto; color:#f3f1ec; background:#101211; animation:pvIn .22s ease; }
+  .pv[hidden] { display:none; }
+  @keyframes pvIn { from { opacity:0; } to { opacity:1; } }
+  .pv-top { display:flex; align-items:center; gap:14px; padding:14px clamp(14px,2.4vw,32px); }
+  .pv-title { flex:1; min-width:0; margin:0; overflow:hidden; font-size:clamp(1rem,1.5vw,1.35rem); letter-spacing:-.01em; white-space:nowrap; text-overflow:ellipsis; }
+  .pv-title span { margin-right:12px; color:#a7aca8; font-size:.68em; letter-spacing:.14em; text-transform:uppercase; }
+  .pv-count { color:#a7aca8; font-size:.85rem; letter-spacing:.06em; font-variant-numeric:tabular-nums; }
+  .pv-btn { display:grid; place-items:center; width:44px; height:44px; padding:0; border:1px solid rgba(255,255,255,.18); border-radius:50%; color:#f3f1ec; background:rgba(255,255,255,.06); cursor:pointer; transition:background .15s ease; }
+  .pv-btn:hover,.pv-btn:focus-visible { background:rgba(255,255,255,.18); }
+  .pv-btn svg { width:20px; height:20px; }
+  .pv-stage { position:relative; min-height:0; overflow:hidden; touch-action:none; cursor:zoom-in; }
+  .pv-stage.is-zoomed { cursor:grab; } .pv-stage.is-dragging { cursor:grabbing; }
+  .pv-zoom { display:flex; align-items:center; gap:4px; }
+  .pv-zoom-level { min-width:58px; height:44px; padding:0 6px; border:0; color:#f3f1ec; background:none; font:inherit; font-size:.85rem; font-variant-numeric:tabular-nums; cursor:pointer; }
+  .pv-zoom-level:hover,.pv-zoom-level:focus-visible { text-decoration:underline; }
+  .pv-img { position:absolute; top:0; bottom:0; left:clamp(8px,6vw,96px); width:calc(100% - 2 * clamp(8px,6vw,96px)); height:100%; object-fit:contain; filter:drop-shadow(0 20px 50px rgba(0,0,0,.45)); transform-origin:50% 50%; transition:opacity .2s ease,transform .18s ease; user-select:none; -webkit-user-drag:none; will-change:transform; }
+  .pv-stage.is-dragging .pv-img,.pv-stage.is-pinching .pv-img { transition:opacity .2s ease; }
+  .pv-img.is-fading { opacity:0; }
+  .pv-nav { position:absolute; top:50%; display:grid; place-items:center; width:56px; height:56px; margin-top:-28px; padding:0; border:0; border-radius:50%; color:#f3f1ec; background:rgba(255,255,255,.1); cursor:pointer; transition:background .15s ease; }
+  .pv-nav:hover,.pv-nav:focus-visible { background:rgba(255,255,255,.24); }
+  .pv-nav svg { width:26px; height:26px; }
+  .pv-prev { left:clamp(8px,1.6vw,24px); } .pv-next { right:clamp(8px,1.6vw,24px); }
+  .pv-thumbs { display:flex; justify-content:center; gap:8px; padding:14px 16px 18px; overflow-x:auto; scrollbar-width:none; }
+  .pv-thumbs button { flex:0 0 auto; width:72px; height:54px; padding:0; overflow:hidden; border:1px solid transparent; background:#222624; opacity:.55; cursor:pointer; transition:opacity .15s ease,border-color .15s ease; }
+  .pv-thumbs button:hover { opacity:.85; }
+  .pv-thumbs button.is-on { border-color:#f3f1ec; opacity:1; }
+  .pv-thumbs img { display:block; width:100%; height:100%; object-fit:contain; }
+  .pv-thumbs button.is-light img { padding:3px; background:#f4f4f1; }
+  .pv:fullscreen { background:#0b0c0c; }
+  @media(min-width:1800px) { .pv-thumbs button { width:96px; height:72px; } .pv-nav { width:68px; height:68px; margin-top:-34px; } }
+  @media(max-width:767.98px) {
+    .pv-expand span { display:none; } .pv-expand { width:38px; padding:0; justify-content:center; }
+    .pv-top { padding:10px 12px; gap:8px; } .pv-fs { display:none; } .pv-count { display:none; }
+    .pv-zoom .pv-btn { width:38px; height:38px; } .pv-zoom-level { min-width:46px; height:38px; font-size:.78rem; }
+    .pv-img { left:0; width:100%; filter:none; }
+    .pv-nav { width:42px; height:42px; margin-top:-21px; background:rgba(0,0,0,.35); }
+    .pv-thumbs { justify-content:flex-start; } .pv-thumbs button { width:60px; height:45px; }
+  }
+</style>
+<script>
+window.ugPhotoViewer = function (opts) {
+  var views = opts.views || [], lb = document.getElementById('ugPhotoViewer');
+  var img = lb.querySelector('.pv-img'), count = lb.querySelector('.pv-count'), strip = lb.querySelector('.pv-thumbs'), fsBtn = lb.querySelector('.pv-fs');
+  var open = false, returnTo = null, leaving = false;
+  var canFull = !!(lb.requestFullscreen || lb.webkitRequestFullscreen);
+  function go(i) { opts.go(i); }
+  function index() { return opts.getIndex(); }
+  views.forEach(function (view, k) {
+    var b = document.createElement('button'); b.type = 'button'; if (view.light) b.className = 'is-light';
+    b.setAttribute('aria-label', 'Photo ' + (k + 1)); b.innerHTML = '<img loading="lazy" decoding="async" alt="">'; b.firstChild.src = view.thumb || view.src;
+    b.addEventListener('click', function () { go(k); }); strip.appendChild(b);
+  });
+  strip.hidden = views.length < 2;
+  lb.querySelectorAll('.pv-nav').forEach(function (b) { b.hidden = views.length < 2; });
+  fsBtn.hidden = !canFull;
+  function sync() {
+    if (!open) return;
+    var i = index(), view = views[i];
+    count.textContent = views.length > 1 ? (i + 1) + ' / ' + views.length : '';
+    strip.querySelectorAll('button').forEach(function (t, k) { t.classList.toggle('is-on', k === i); t.setAttribute('aria-pressed', k === i ? 'true' : 'false'); if (k === i) t.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+    if (img.getAttribute('src') === view.src) return;
+    resetZoom();
+    img.classList.add('is-fading');
+    var next = new Image();
+    next.onload = next.onerror = function () {
+      if (views[index()] !== view) return;
+      img.src = view.src; img.alt = view.alt || opts.label || '';
+      img.classList.remove('is-fading');
+    };
+    next.src = view.src;
+    [i + 1, i - 1].forEach(function (k) { var v = views[(k + views.length) % views.length]; if (v) (new Image()).src = v.src; });
+  }
+  function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function exitFull() { if (isFull()) { leaving = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); } }
+  function toggleFull() {
+    if (!canFull) return;
+    if (isFull()) { exitFull(); return; }
+    var req = lb.requestFullscreen || lb.webkitRequestFullscreen;
+    try { var r = req.call(lb); if (r && r.catch) r.catch(function () {}); } catch (err) {}
+  }
+  function show() {
+    if (open || !views.length) return;
+    open = true; returnTo = document.activeElement; lb.hidden = false; document.body.classList.add('pv-open');
+    sync(); lb.querySelector('.pv-close').focus();
+    // On big screens go straight to true full screen so the photo uses the whole TV or monitor.
+    if (window.matchMedia('(min-width: 768px)').matches) toggleFull();
+  }
+  function close() {
+    if (!open) return;
+    open = false; resetZoom(); exitFull(); lb.hidden = true; document.body.classList.remove('pv-open');
+    if (returnTo && returnTo.focus) returnTo.focus();
+  }
+  // Esc in browser full screen only leaves full screen, so treat that as closing the viewer too.
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (name) {
+    document.addEventListener(name, function () {
+      var full = isFull();
+      fsBtn.setAttribute('aria-label', full ? 'Leave whole screen' : 'Use the whole screen');
+      if (!full && open && !leaving) close();
+      leaving = false;
+    });
+  });
+  // Runs before the page's own key handlers, so arrows move only once while the viewer is open.
+  window.addEventListener('keydown', function (e) {
+    if (!open) return;
+    var used = true;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowLeft') go(index() - 1);
+    else if (e.key === 'ArrowRight') go(index() + 1);
+    else if (e.key === 'f' || e.key === 'F') toggleFull();
+    else if (e.key === '+' || e.key === '=') zoomTo(scale * 1.5);
+    else if (e.key === '-' || e.key === '_') zoomTo(scale / 1.5);
+    else if (e.key === '0') resetZoom();
+    else if (e.key === 'Tab') {
+      used = false;
+      var items = Array.prototype.filter.call(lb.querySelectorAll('button'), function (b) { return !b.hidden && b.offsetParent !== null; });
+      if (items.length) {
+        var first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    } else used = false;
+    if (used) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  lb.querySelector('.pv-close').addEventListener('click', close);
+  fsBtn.addEventListener('click', toggleFull);
+  lb.querySelector('.pv-prev').addEventListener('click', function () { go(index() - 1); });
+  lb.querySelector('.pv-next').addEventListener('click', function () { go(index() + 1); });
+  // Zoom: mouse wheel, + / − buttons and keys, double-click or double-tap, pinch on phones, drag to move around.
+  var stage = lb.querySelector('.pv-stage'), levelBtn = lb.querySelector('.pv-zoom-level');
+  var MAX = 6, scale = 1, tx = 0, ty = 0;
+  function contentSize() {
+    var w = img.clientWidth, h = img.clientHeight, nw = img.naturalWidth || w, nh = img.naturalHeight || h;
+    var r = Math.min(w / nw, h / nh); return { bw: stage.clientWidth, bh: stage.clientHeight, cw: nw * r, ch: nh * r };
+  }
+  function clampPan() {
+    var c = contentSize(), mx = Math.max(0, (c.cw * scale - c.bw) / 2), my = Math.max(0, (c.ch * scale - c.bh) / 2);
+    tx = Math.min(mx, Math.max(-mx, tx)); ty = Math.min(my, Math.max(-my, ty));
+  }
+  function apply() {
+    if (scale <= 1.001) { scale = 1; tx = 0; ty = 0; } else clampPan();
+    img.style.transform = scale === 1 ? '' : 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+    stage.classList.toggle('is-zoomed', scale > 1);
+    levelBtn.textContent = Math.round(scale * 100) + '%';
+    lb.querySelector('.pv-zoom-out').disabled = scale <= 1;
+    lb.querySelector('.pv-zoom-in').disabled = scale >= MAX;
+  }
+  // Zoom to a new scale keeping the point (px, py), measured from the photo's centre, in place.
+  function zoomTo(ns, px, py) {
+    ns = Math.min(MAX, Math.max(1, ns)); px = px || 0; py = py || 0;
+    tx = px - (px - tx) * (ns / scale); ty = py - (py - ty) * (ns / scale); scale = ns; apply();
+  }
+  function fromCentre(clientX, clientY) {
+    var r = stage.getBoundingClientRect(); return [clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2)];
+  }
+  function resetZoom() { scale = 1; apply(); }
+  lb.querySelector('.pv-zoom-in').addEventListener('click', function () { zoomTo(scale * 1.5); });
+  lb.querySelector('.pv-zoom-out').addEventListener('click', function () { zoomTo(scale / 1.5); });
+  levelBtn.addEventListener('click', resetZoom);
+  stage.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var p = fromCentre(e.clientX, e.clientY), step = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    zoomTo(scale * Math.exp(-step * (e.ctrlKey ? 0.01 : 0.0025)), p[0], p[1]);
+  }, { passive: false });
+  stage.addEventListener('dblclick', function (e) {
+    if (e.target.closest('.pv-nav')) return;
+    var p = fromCentre(e.clientX, e.clientY); if (scale > 1) resetZoom(); else zoomTo(2.5, p[0], p[1]);
+  });
+  var pointers = {}, start = null, pinch = null, lastTap = 0, lastTapX = 0, lastTapY = 0;
+  function pointerList() { return Object.keys(pointers).map(function (k) { return pointers[k]; }); }
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('.pv-nav') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    var list = pointerList();
+    if (list.length === 1) start = { x: e.clientX, y: e.clientY, tx: tx, ty: ty, t: Date.now() };
+    if (list.length === 2) {
+      var a = list[0], b = list[1], m = fromCentre((a.x + b.x) / 2, (a.y + b.y) / 2);
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: scale, mx: m[0], my: m[1], tx: tx, ty: ty }; start = null;
+      stage.classList.add('is-pinching');
+    }
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!pointers[e.pointerId]) return;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var list = pointerList();
+    if (pinch && list.length >= 2) {
+      var a = list[0], b = list[1], m = fromCentre((a.x + b.x) / 2, (a.y + b.y) / 2);
+      var ns = Math.min(MAX, Math.max(1, pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d));
+      tx = m[0] - (pinch.mx - pinch.tx) * (ns / pinch.s); ty = m[1] - (pinch.my - pinch.ty) * (ns / pinch.s); scale = ns; apply();
+    } else if (start && scale > 1) {
+      stage.classList.add('is-dragging');
+      tx = start.tx + (e.clientX - start.x); ty = start.ty + (e.clientY - start.y); apply();
+    }
+  });
+  function pointerEnd(e) {
+    if (!pointers[e.pointerId]) return;
+    delete pointers[e.pointerId];
+    var left = pointerList().length;
+    if (pinch) { if (left < 2) { pinch = null; stage.classList.remove('is-pinching'); start = null; } return; }
+    stage.classList.remove('is-dragging');
+    if (!start || left) return;
+    var dx = e.clientX - start.x, dy = e.clientY - start.y, moved = Math.abs(dx) > 10 || Math.abs(dy) > 10;
+    if (e.type === 'pointerup' && e.pointerType !== 'mouse' && !moved) {
+      // Double-tap to zoom in on that spot, or back out.
+      var now = Date.now();
+      if (now - lastTap < 320 && Math.abs(e.clientX - lastTapX) < 30 && Math.abs(e.clientY - lastTapY) < 30) {
+        var p = fromCentre(e.clientX, e.clientY); if (scale > 1) resetZoom(); else zoomTo(2.5, p[0], p[1]); lastTap = 0;
+      } else { lastTap = now; lastTapX = e.clientX; lastTapY = e.clientY; }
+    } else if (e.type === 'pointerup' && scale === 1 && e.pointerType !== 'mouse') {
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(index() + (dx < 0 ? 1 : -1));
+      else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.5) close();
+    }
+    start = null;
+  }
+  stage.addEventListener('pointerup', pointerEnd);
+  stage.addEventListener('pointercancel', pointerEnd);
+  window.addEventListener('resize', function () { if (open) apply(); });
+  apply();
+  return { open: show, close: close, sync: sync, isOpen: function () { return open; } };
+};
+</script>
