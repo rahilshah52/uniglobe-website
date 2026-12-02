@@ -1,0 +1,57 @@
+{# Business details for Google (structured data). Shared by base.html and tiles_base.html so
+   every page describes the same business, showroom address and phone numbers.
+   Keep the name, address and phone exactly as on the Google Business Profile. #}
+{% set site = 'https://uniglobelifestyles.com' %}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": site ~ "/#organization",
+      "name": "Uniglobe Lifestyles",
+      "legalName": "Uniglobe Lifestyles Pvt Ltd",
+      "alternateName": ["Uniglobe", "Uniglobe Lifestyles Pvt Ltd", "Uniglobe Lifestyles Ceramics", "Uniglobe Surfaces"],
+      "url": site ~ "/",
+      "logo": site ~ "/static/icons/icon-512.png",
+      "image": site ~ "/static/images/share-uniglobe.jpg",
+      "email": "uniglobelifestyles@gmail.com",
+      "contactPoint": [
+        {"@type": "ContactPoint", "contactType": "sales", "name": "Tiles and bathware", "telephone": "+91-8433988032", "areaServed": "IN", "availableLanguage": ["English", "Hindi", "Marathi", "Gujarati"]},
+        {"@type": "ContactPoint", "contactType": "sales", "name": "Furniture", "telephone": "+91-9821524678", "areaServed": "IN", "availableLanguage": ["English", "Hindi"]}
+      ]
+    },
+    {
+      "@type": ["HomeGoodsStore", "FurnitureStore"],
+      "@id": site ~ "/#store",
+      "name": "Uniglobe Lifestyles",
+      "alternateName": "Uniglobe",
+      "description": "Furniture, tiles and bathware showroom in Borivali West, Mumbai. Authorised dealer for Simpolo tiles and sanitaryware and KOHLER bathware, with furniture sourced from Foshan, China.",
+      "url": site ~ "/",
+      "image": site ~ "/static/images/share-uniglobe.jpg",
+      "logo": site ~ "/static/icons/icon-512.png",
+      "telephone": "+91-8433988032",
+      "email": "uniglobelifestyles@gmail.com",
+      "address": {"@type": "PostalAddress", "streetAddress": "Shop 13, Soni Tower CHSL, Haridas Nagar, Borivali (West)", "addressLocality": "Mumbai", "addressRegion": "Maharashtra", "postalCode": "400092", "addressCountry": "IN"},
+      "hasMap": "https://www.google.com/maps/search/?api=1&query=Uniglobe+Lifestyles+Soni+Tower+Haridas+Nagar+Borivali+West+Mumbai",
+      "areaServed": [
+        {"@type": "Place", "name": "Borivali"}, {"@type": "Place", "name": "Kandivali"}, {"@type": "Place", "name": "Dahisar"},
+        {"@type": "Place", "name": "Malad"}, {"@type": "Place", "name": "Goregaon"}, {"@type": "Place", "name": "Mira Road"},
+        {"@type": "City", "name": "Mumbai"}, {"@type": "City", "name": "Thane"}
+      ],
+      "brand": [{"@type": "Brand", "name": "Simpolo"}, {"@type": "Brand", "name": "KOHLER"}, {"@type": "Brand", "name": "Jaquar"}],
+      "knowsAbout": ["Floor tiles", "Wall tiles", "Bathroom tiles", "Vitrified tiles", "5 mm slim tiles", "Sanitaryware", "Bath fittings", "Sofas", "Beds", "Dining tables", "Furniture sourcing from China"],
+      "parentOrganization": {"@id": site ~ "/#organization"}
+    },
+    {
+      "@type": "WebSite",
+      "@id": site ~ "/#website",
+      "name": "Uniglobe Lifestyles",
+      "alternateName": ["Uniglobe", "uniglobelifestyles.com"],
+      "url": site ~ "/",
+      "publisher": {"@id": site ~ "/#organization"},
+      "potentialAction": {"@type": "SearchAction", "target": site ~ "/tiles/search?q={search_term_string}", "query-input": "required name=search_term_string"}
+    }
+  ]
+}|tojson }}
+</script>

@@ -61,7 +61,7 @@
     <div class="hbs-strip">
       {% for series in brand_series.series %}
       <a class="hbs-item" href="{{ series.url }}">
-        <span class="hbs-image">{% if series.image %}<img src="{{ url_for('static', filename=series.image) }}" alt="" loading="lazy" decoding="async">{% endif %}</span>
+        <span class="hbs-image">{% if series.image %}<img src="{{ url_for('static', filename=series.image) }}" alt="{{ series.name }} tile series" loading="lazy" decoding="async">{% endif %}</span>
         <b>{{ series.name }}</b><small>{{ series.count }} designs</small>
       </a>
       {% endfor %}
