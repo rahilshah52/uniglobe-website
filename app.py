@@ -1630,6 +1630,16 @@ def tiles_uploaded_product_detail(code):
 # ---------------------------------------------------------------------------
 # Search engines: robots.txt and an always up-to-date sitemap.xml
 # ---------------------------------------------------------------------------
+# One address for the site: www.uniglobelifestyles.com redirects to uniglobelifestyles.com
+@app.before_request
+def redirect_www_to_main_domain():
+    """www.uniglobelifestyles.com serves the same pages; send visitors and Google to the one main address."""
+    host = (request.host or '').split(':')[0].lower()
+    if host == 'www.uniglobelifestyles.com' and request.method in ('GET', 'HEAD'):
+        query = request.query_string.decode('utf-8', 'ignore')
+        return redirect('https://uniglobelifestyles.com' + request.path + ('?' + query if query else ''), code=301)
+
+
 @app.route('/robots.txt')
 def robots_txt():
     lines = [

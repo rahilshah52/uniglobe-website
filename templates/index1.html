@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}China Furniture Sourcing & Project Procurement | Uniglobe Lifestyles{% endblock %}
-{% block meta_description %}Uniglobe Lifestyles guides architects, developers and project owners through furniture sourcing in Foshan, China, customization, quality coordination and global project delivery.{% endblock %}
+{% block title %}Uniglobe Lifestyles | Furniture, Tiles &amp; Bathware Showroom in Borivali, Mumbai{% endblock %}
+{% block meta_description %}Visit Uniglobe Lifestyles at Soni Tower, Borivali West, Mumbai for furniture, Simpolo tiles and KOHLER bathware. We also source custom furniture from Foshan, China for homes and projects.{% endblock %}
 {% block content %}
 
 
@@ -412,7 +412,7 @@
 <div class="hero">
   <img class="hero-image" src="{{ url_for('static', filename='images/hero.webp') }}" alt="Statement sofa and cabinetry in a refined interior with a world map feature wall" fetchpriority="high" loading="eager" decoding="async">
   <div class="hero-content">
-    <p class="hero-kicker">UNIGLOBE LIFESTYLES · FURNITURE SOURCING</p>
+    <p class="hero-kicker">UNIGLOBE LIFESTYLES · BORIVALI, MUMBAI</p>
     <h1>Global furniture sourcing, guided from factory to finish.</h1>
     <p>Explore curated furniture and interior collections, with factory visits, customization, quality coordination and delivery guided by our team.</p>
     <div class="hero-actions">
@@ -602,6 +602,34 @@
     </a>
   </div>
 </div>
+
+<!-- Visit the Borivali showroom (same name, address and phone as the Google Business Profile) -->
+<section class="visit-band" aria-labelledby="visitTitle">
+  <div class="container visit-band-inner">
+    <div>
+      <p class="visit-kicker">VISIT OUR SHOWROOM</p>
+      <h2 id="visitTitle">Uniglobe Lifestyles, Borivali West</h2>
+      <address>Shop 13, Soni Tower CHSL, Haridas Nagar,<br>Borivali (West), Mumbai 400092</address>
+      <p>See furniture, tiles and bathware in person. Call ahead and we will have samples ready.</p>
+    </div>
+    <div class="visit-actions">
+      <a class="btn btn-light rounded-pill px-4" href="https://www.google.com/maps/search/?api=1&amp;query=Uniglobe+Lifestyles+Soni+Tower+Haridas+Nagar+Borivali+West+Mumbai" target="_blank" rel="noopener">Get directions</a>
+      <a class="btn btn-outline-light rounded-pill px-4" href="tel:+918433988032">Call +91 84339 88032</a>
+      <a class="visit-link" href="{{ url_for('tiles_home') }}">Browse tiles &amp; bathware <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+<style>
+  .visit-band { padding: 56px 0; color: #e4e5e2; background: #303433; }
+  .visit-band-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 28px; }
+  .visit-kicker { margin: 0 0 8px; color: #a9aeab; font-size: .74rem; font-weight: 600; letter-spacing: .14em; }
+  .visit-band h2 { margin: 0 0 12px; color: #fff; font-size: clamp(1.5rem, 3vw, 2rem); }
+  .visit-band address { margin: 0 0 10px; font-style: normal; line-height: 1.7; }
+  .visit-band p { margin: 0; color: #c9ccca; }
+  .visit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .visit-link { color: #fff; text-decoration: none; }
+  .visit-link:hover { text-decoration: underline; color: #fff; }
+</style>
 
 <!-- Back to Top Button -->
 <button id="backToTop" title="Back to Top" class="btn btn-dark rounded-circle shadow">Top</button>

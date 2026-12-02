@@ -16,7 +16,7 @@
       <a class="fc-room{% if not selected_categories %} is-on{% endif %}" href="{{ url_for('products') }}"><span class="fc-room-all">All</span><b>Everything</b><small>{{ rooms|sum(attribute='count') }} pieces</small></a>
       {% for room in rooms %}
       <a class="fc-room{% if room.key in selected_categories and selected_categories|length == 1 %} is-on{% endif %}" href="{{ url_for('products', category=room.key) }}">
-        <span class="fc-room-image"><img src="{{ url_for('static', filename=room.thumbnail) }}" alt="" loading="lazy" decoding="async"></span>
+        <span class="fc-room-image"><img src="{{ url_for('static', filename=room.thumbnail) }}" alt="{{ room.name|striptags }} furniture" loading="lazy" decoding="async"></span>
         <b>{{ room.name|safe }}</b><small>{{ room.count }} pieces</small>
       </a>
       {% endfor %}
